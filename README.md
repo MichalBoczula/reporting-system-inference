@@ -16,6 +16,8 @@ Run `docker compose --env-file ops/model.env up --build -d` with the above envir
 {"question":"How much did net revenue change?","findings":["Net revenue changed by PLN 2,510.","P-1001 had the largest absolute contribution, PLN 2,510."]}
 ```
 
+[Measured model comparison](docs/evaluation.md)
+
 ## Verification
 
 Run `uv sync --locked` with Python 3.14, then `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` and `uv build`. Run `docker build -t rs-inference . && bash ops/smoke.sh rs-inference` to test the packaged TLS listener. The image release workflow publishes a tested image by digest on main.

@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
   runtime:
     image: ${RUNTIME_IMAGE:?source ops/model.env}
-    command: ["-m", "/weights/model.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "2", "-t", "4"]
+    command: ["-m", "/weights/model.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "2", "-t", "4", "--no-repack", "-b", "128", "-ub", "64"]
     volumes:
       - ${MODEL_DIR:?required}:/weights:ro
     restart: unless-stopped
