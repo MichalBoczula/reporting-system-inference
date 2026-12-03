@@ -73,6 +73,10 @@ class Gateway:
         if scheme.lower() != "bearer":
             return 401, {}
         self.verifier.verify(token)
+        try:
+            env["reporting.run_id"] = str(UUID(env.get("HTTP_X_REPORT_RUN_ID", "")))
+        except ValueError:
+            pass
         if env.get("CONTENT_TYPE", "").split(";")[0].lower() != "application/json":
             return 415, {}
         try:
@@ -99,6 +103,11 @@ class Gateway:
             status, body = 502, {}
         except OSError, URLError, ValueError:
             status, body = 503, {}
+        if run_id := env.get("reporting.run_id"):
+            print(
+                json.dumps({"component": "gateway", "event": "selection", "run_id": run_id, "status": status}),
+                flush=True,
+            )
         data = json.dumps(body).encode()
         headers = [
             ("Content-Type", "application/json"),

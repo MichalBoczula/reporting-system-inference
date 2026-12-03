@@ -35,12 +35,13 @@ def identity():
     return Gateway(verifier, "http://runtime:8080"), key, claims
 
 
-def invoke(app, path="/v1/findings/select", token="", data=None):
+def invoke(app, path="/v1/findings/select", token="", data=None, run_id=""):
     raw = json.dumps(data or {"question": "How did revenue change?", "findings": ["Revenue rose."]}).encode()
     env = {
         "PATH_INFO": path,
         "REQUEST_METHOD": "GET" if path == "/ready" else "POST",
         "HTTP_AUTHORIZATION": token,
+        "HTTP_X_REPORT_RUN_ID": run_id,
         "CONTENT_TYPE": "application/json",
         "CONTENT_LENGTH": str(len(raw)),
         "wsgi.input": BytesIO(raw),
@@ -104,3 +105,20 @@ def test_abstention_and_input_bounds():
         assert select("http://runtime", "where?", ["one"]) == {"index": 0, "finding": None}
     with pytest.raises(ValueError):
         parse_request({"question": "When?", "findings": ["a" * 221]})
+
+
+def test_only_authenticated_uuid_and_status_are_emitted(identity, capsys):
+    app, key, claims = identity
+    token = "Bearer " + jwt.encode(claims, key, algorithm="RS256")
+    run_id = "00000000-0000-4000-8000-000000000001"
+    with patch("reporting_system_inference.gateway.select", return_value={"index": 0, "finding": None}):
+        invoke(app, run_id=run_id)
+        invoke(app, token=token, run_id="sensitive workbook name")
+        assert capsys.readouterr().out == ""
+        invoke(app, token=token, run_id=run_id)
+    assert json.loads(capsys.readouterr().out) == {
+        "component": "gateway",
+        "event": "selection",
+        "status": 200,
+        "run_id": run_id,
+    }
