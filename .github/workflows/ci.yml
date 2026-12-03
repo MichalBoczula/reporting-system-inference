@@ -27,8 +27,26 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" dist/*.whl
           "$RUNNER_TEMP/wheel-env/bin/python" -I -c "import reporting_system_inference"
 
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+      - run: uv python install 3.14 && uv sync --locked
+      - name: Evaluate the pinned model at one and two concurrent requests
+        run: bash benchmark/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inference-benchmark
+          path: benchmark-result.json
+          if-no-files-found: warn
+
   image:
-    needs: python
+    needs: [python, benchmark]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -43,6 +61,8 @@ jobs:
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           docker build --tag "$IMAGE:$GITHUB_SHA" .
           docker run --rm "$IMAGE:$GITHUB_SHA" python -I -c "import reporting_system_inference; from importlib.metadata import version; print(version('reporting-system-inference'))"
+      - name: Exercise the packaged TLS gateway
+        run: bash ops/smoke.sh "$IMAGE:$GITHUB_SHA"
       - name: Publish the tested image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
