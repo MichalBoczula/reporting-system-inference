@@ -1,5 +1,3 @@
 # Build and release
 
-CI builds the image and smoke-tests it on every PR. A push to main publishes the tested local image to GHCR using its commit SHA. The image-reference artifact records the registry digest and source commit for Terraform promotion.
-
-This is a package runtime image. Its default command reports the installed distribution. The service or worker entrypoint and readiness probe belong to the implementation ticket. Use the baseline image for build verification only.
+CI tests the Python wheel, runs the CPU benchmark, and exercises the packaged HTTPS gateway. On main it publishes the tested gateway image to GHCR and records the image digest for Terraform. The VM also runs the private llama.cpp container pinned in ops/model.env. The README describes VM configuration and benchmark reproduction.
